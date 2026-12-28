@@ -7,7 +7,7 @@ async function claimJob(): Promise<Job | undefined> {
     UPDATE jobs SET status = 'running', attempts = attempts + 1
     WHERE id = (
       SELECT id FROM jobs WHERE status = 'queued'
-      ORDER BY id
+      ORDER BY priority DESC, id
       FOR UPDATE SKIP LOCKED
       LIMIT 1
     )
