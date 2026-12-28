@@ -19,7 +19,7 @@ async function runJob(job: Job): Promise<JobStatus> {
   await sleep(5000); // pretend to run the tests
   return job.name.includes("fail") ? "failed" : "done";
 }
-
+const MAX_ATTEMPTS = 3;
 console.log("Worker started");
 
 while (true) {
@@ -30,9 +30,11 @@ while (true) {
       continue;
     }
     console.log(`Running job ${job.id}: ${job.name}`);
-    const status = await runJob(job);
+    const result = await runJob(job);
+    const status: JobStatus =
+      result === "failed" && job.attempts < MAX_ATTEMPTS ? "queued" : result;
     await db.query("UPDATE jobs SET status = $1 WHERE id = $2", [status, job.id]);
-    console.log(`Job ${job.id} ${status}`);
+    console.log(`Job ${job.id} attempt ${job.attempts}: ${result} -> ${status}`);
   } catch (error) {
     console.error("Worker error, retrying:", error);
     await sleep(2000);
