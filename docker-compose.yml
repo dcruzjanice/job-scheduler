@@ -17,3 +17,13 @@ services:
     depends_on:
       db:
         condition: service_healthy
+
+
+  worker:
+    build: .
+    command: ["npx", "tsx", "src/worker.ts"]
+    environment:
+      DATABASE_URL: postgres://postgres:devonly@db:5432/scheduler
+    depends_on:
+      db:
+        condition: service_healthy
