@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { db } from "./db.js";
 import type { Job, JobStatus } from "./types.js";
+import { nextStatus } from "./retry.js";
 
 async function claimJob(): Promise<Job | undefined> {
   const result = await db.query<Job>(`
@@ -19,7 +20,7 @@ async function runJob(job: Job): Promise<JobStatus> {
   await sleep(5000); // pretend to run the tests
   return job.name.includes("fail") ? "failed" : "done";
 }
-const MAX_ATTEMPTS = 3;
+
 console.log("Worker started");
 
 while (true) {
@@ -31,8 +32,7 @@ while (true) {
     }
     console.log(`Running job ${job.id}: ${job.name}`);
     const result = await runJob(job);
-    const status: JobStatus =
-      result === "failed" && job.attempts < MAX_ATTEMPTS ? "queued" : result;
+    const status = nextStatus(result, job.attempts);
     await db.query("UPDATE jobs SET status = $1 WHERE id = $2", [status, job.id]);
     console.log(`Job ${job.id} attempt ${job.attempts}: ${result} -> ${status}`);
   } catch (error) {
