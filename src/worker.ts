@@ -1,4 +1,5 @@
 import { setTimeout as sleep } from "node:timers/promises";
+import { takeChaosRequest } from "./chaos.js";
 import { db } from "./db.js";
 import { recoverStaleJobs } from "./recover.js";
 import { nextStatus } from "./retry.js";
@@ -27,6 +28,15 @@ async function runJob(job: Job): Promise<JobStatus> {
 // Tell the database this worker is still alive.
 function startHeartbeat(job: Job) {
   return setInterval(() => {
+    takeChaosRequest()
+      .then((crash) => {
+        if (crash) {
+          console.log("Chaos: this worker is crashing");
+          process.exit(1);
+        }
+      })
+      .catch((error) => console.error("Chaos check failed:", error));
+
     db.query(
       "UPDATE jobs SET heartbeat_at = now() WHERE id = $1 AND attempts = $2",
       [job.id, job.attempts],

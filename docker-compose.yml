@@ -12,16 +12,16 @@ services:
     build: .
     environment:
       DATABASE_URL: postgres://postgres:devonly@db:5432/scheduler
+      CHAOS_ENABLED: "true"
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:
       db:
         condition: service_healthy
-
-
   worker:
     build: .
     command: ["npx", "tsx", "src/worker.ts"]
+    restart: on-failure
     environment:
       DATABASE_URL: postgres://postgres:devonly@db:5432/scheduler
     depends_on:
